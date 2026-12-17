@@ -18,7 +18,6 @@ def idcg_at_10(all_relevances):
 
 
 def ndcg_at_10(ranked_relevances):
-    """Use the full ranked candidate list to calculate the ideal ordering."""
     ideal = idcg_at_10(ranked_relevances)
     if ideal == 0:
         return 0.0
@@ -38,9 +37,9 @@ def macro_average(per_query):
         "mrr_at_10": mean(result["mrr_at_10"] for result in per_query.values()),
     }
 
-
+    
+# Compare two mappings from query IDs to unrounded nDCG@10 values
 def compare_ndcg(system_scores, baseline_scores):
-    """Compare two mappings from query IDs to unrounded nDCG@10 values."""
     if system_scores.keys() != baseline_scores.keys():
         raise ValueError("Both systems must have scores for the same query IDs.")
 

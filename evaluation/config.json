@@ -1,0 +1,27 @@
+{
+  "project": "Ranking Lab",
+  "project_format": "Prototype",
+  "dataset": "CrowdFlower",
+  "title_weight": 0.5,
+  "anchor_weight": 0,
+  "proximity_lambda": 0.5,
+  "frozen_at_utc": "2026-12-17T17:54:55.374138+00:00",
+  "parameter_source": "evaluation/development_trials.csv",
+  "provenance": {
+    "source": "User-provided CrowdFlower Search Relevance training CSV",
+    "file": "data/raw/train.csv",
+    "sha256": "baed6b6d1f2d2eabe821425e42afb8134c19ef258342c61a8116f9a5c4d5921a",
+    "preprocessing": "src/preprocess.py",
+    "manifest": "data/processed/manifest.json",
+    "query_selection": "First 50 distinct stripped queries in CSV order for D001-D050, next 50 for E001-E050. All candidates retained."
+  },
+  "software_versions": {
+    "python": "3.12.8",
+    "implementation": "CPython",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "dependencies": "Python standard library only"
+  },
+  "research_motivation": "Investigate whether title evidence compensates for incomplete body-term coverage.",
+  "expected_observation": "S1−S0 nDCG@10 improvements will be larger for queries without full body-term coverage.",
+  "bonus_extension": "A — Title-only ablation"
+}

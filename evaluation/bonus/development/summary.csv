@@ -1,0 +1,4 @@
+dataset,split,system,num_queries,mean_ndcg_at_10,mrr_at_10
+CF,development,S0,50,0.7373361120284375,0.98
+CF,development,S1,50,0.8061130390404453,0.95
+CF,development,title_only,50,0.8138394534497625,0.9566666666666667
