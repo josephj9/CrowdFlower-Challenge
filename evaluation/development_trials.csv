@@ -1,0 +1,7 @@
+dataset,split,system,title_weight,anchor_weight,proximity_lambda,num_queries,mean_ndcg_at_10,selected
+CF,development,S1,0.5,0,,50,0.8061130390404453,True
+CF,development,S1,1,0,,50,0.805816226706979,False
+CF,development,S1,2,0,,50,0.8056969820424658,False
+CF,development,S2,0.5,0,0,50,0.8061130390404453,False
+CF,development,S2,0.5,0,0.5,50,0.8158638145279676,True
+CF,development,S2,0.5,0,1,50,0.8138317295990956,False
