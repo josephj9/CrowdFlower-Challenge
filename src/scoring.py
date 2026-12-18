@@ -1,6 +1,5 @@
 from collections import Counter
 from math import log1p
-ANCHOR_FEATURE = 0
 
 
 def body_feature(query_terms, body_length, body_hits):

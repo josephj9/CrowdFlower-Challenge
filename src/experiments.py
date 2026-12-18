@@ -220,7 +220,7 @@ def run_frozen(groups, config):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Run Ranking Lab experiments.")
+    parser = argparse.ArgumentParser(description="Investigating Product Search Relevance")
     parser.add_argument("--split", choices=SPLIT_PREFIXES, default="development")
     split = parser.parse_args().split
 

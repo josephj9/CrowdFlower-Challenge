@@ -412,52 +412,6 @@ def ranking_explanation(product, scores, results, rankings):
     return " ".join(sentences)
 
 
-def show_calculations(product, scores, config):
-    weight = config["title_weight"]
-    proximity_lambda = config["proximity_lambda"]
-
-    # A zero S1 has no body hits and therefore no proximity boost
-    multiplier = scores["S2"] / scores["S1"] if scores["S1"] else 1.0
-
-    with st.expander("Scoring formulas and substitutions"):
-        st.caption(f"Relevance grade for evaluation = {product['median_relevance']} − 1 = {product['relevance']}.")
-        st.caption("Q contains the distinct query terms. Frequencies follow the table order. Values are rounded for display.")
-
-        for symbol, field, length, offset in (
-            ("B", "body", product["body_length"], 500),
-            ("T", "title", len(product["title_tokens"]), 10)
-        ):
-            frequencies = scores[f"{field}_frequencies"].values()
-            logs = " + ".join(f"ln(1 + {frequency})" for frequency in frequencies)
-            st.markdown(
-                f"**{field.capitalize()} feature** · "
-                rf"${symbol} = \sum_{{t \in Q}} \frac{{\ln(1 + tf_{{{field}}}(t))}}{{L_{{{field}}} + {offset}}}$"
-            )
-            st.text(f"{symbol} = ({logs}) / ({length} + {offset}) = {scores[symbol]:.6f}")
-
-
-        st.markdown("**C** · Proximity feature")
-        window = scores["shortest_window"]
-        if window:
-            st.text(f"C = |Q| / (end − start + 1)\n"
-                    f"  = {len(product['query_terms'])} / ({window['end']} − {window['start']} + 1)"
-                    f" = {scores['C']:.6f}")
-        else:
-            st.text("C = 0 because there is no valid multi-term window.")
-
-        st.markdown("**Frozen weights and final scores**")
-        st.text(
-            f"Title weight wₜ = {weight}     Anchor weight = {config['anchor_weight']}     λ = {proximity_lambda}\n"
-            f"Weighted title = {weight} × {scores['T']:.6f} = {scores['weighted_title']:.6f}\n"
-            f"Multiplier = 1 + λ × C = 1 + {proximity_lambda} × {scores['C']:.6f} = {multiplier:.6f}\n\n"
-            f"S0 = B = {scores['S0']:.6f}\n"
-            f"S1 = B + wₜ × T = {scores['B']:.6f} + {scores['weighted_title']:.6f} = {scores['S1']:.6f}\n"
-            f"S2 = S1 × (1 + λ × C) = {scores['S1']:.6f} × {multiplier:.6f} = {scores['S2']:.6f}\n"
-            f"Proximity increase = S2 − S1 = {scores['S2'] - scores['S1']:.6f}\n"
-            f"Title-only = T = {scores['title_only']:.6f}"
-        )
-
-
 def term_table(scores):
     rows = []
 
