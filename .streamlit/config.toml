@@ -1,0 +1,23 @@
+[theme]
+base = "dark"
+primaryColor = "#7095EB"
+backgroundColor = "#101113"
+secondaryBackgroundColor = "#181A1E"
+textColor = "#E4E4E7"
+borderColor = "#30333A"
+dataframeBorderColor = "#2B2E34"
+dataframeHeaderBackgroundColor = "#202227"
+showWidgetBorder = true
+showSidebarBorder = true
+font = "IBM Plex Sans, Segoe UI, Arial, sans-serif"
+codeFont = "IBM Plex Mono, Consolas, monospace"
+baseFontSize = 16
+baseRadius = "4px"
+buttonRadius = "4px"
+
+[theme.sidebar]
+backgroundColor = "#151619"
+secondaryBackgroundColor = "#202227"
+
+[client]
+toolbarMode = "minimal"

@@ -5,7 +5,6 @@ import json
 import shutil
 from functools import partial
 from pathlib import Path
-
 from analysis import group_summary, query_diagnostics
 from bonus import BONUS_COMPARISONS, score_title_only
 from metrics import (
@@ -13,8 +12,7 @@ from metrics import (
     compare_ndcg,
     macro_average,
     ndcg_at_10,
-    reciprocal_rank_at_10,
-)
+    reciprocal_rank_at_10,)
 from scoring import rank_candidates, score_s0, score_s1, score_s2
 
 
@@ -40,6 +38,7 @@ def load_split(split):
     input_path = PROCESSED_DIR / f"{split}.jsonl"
     manifest = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
     groups = {}
+
     with input_path.open(encoding="utf-8") as source:
         for line in source:
             candidate = json.loads(line)
@@ -47,15 +46,18 @@ def load_split(split):
                 raise ValueError("Document IDs must be strings.")
             groups.setdefault(candidate["query_id"], []).append(candidate)
 
-    if groups.keys() != expected_query_ids(split):
+    if (groups.keys() != expected_query_ids(split)):
         raise ValueError(f"Unexpected query IDs for {split}.")
+
     candidate_count = sum(len(candidates) for candidates in groups.values())
     if candidate_count != manifest["candidate_counts"][split]:
         raise ValueError(f"Candidate count differs from the manifest for {split}.")
+
     for query_id, candidates in groups.items():
         document_ids = {candidate["document_id"] for candidate in candidates}
         if len(document_ids) != len(candidates):
             raise ValueError(f"Duplicate document ID in {query_id}.")
+
     return groups
 
 
@@ -64,15 +66,19 @@ def verify_dataset_checksum(config):
     raw_path = PROJECT_ROOT / provenance["file"]
     checksum = hashlib.sha256(raw_path.read_bytes()).hexdigest()
     manifest = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
+
     if checksum != provenance["sha256"]:
         raise ValueError(f"Raw dataset SHA-256 for {raw_path} differs from config.json.")
     if checksum != manifest["sha256"]:
         raise ValueError(f"Raw dataset SHA-256 for {raw_path} differs from manifest.json.")
 
 
+
+
 def run_system(groups, score_candidate):
     rankings = {}
     per_query = {}
+
     for query_id in sorted(groups):
         ranking = rank_candidates(groups[query_id], score_candidate)
         relevances = [item["candidate"]["relevance"] for item in ranking]
@@ -90,11 +96,9 @@ def run_system(groups, score_candidate):
 
 
 def select_parameter(trials):
-    means = {
-        parameter: result["means"]["ndcg_at_10"]
-        for parameter, result in trials.items()
-    }
+    means = {parameter: result["means"]["ndcg_at_10"] for parameter, result in trials.items()}
     highest = max(means.values())
+
     return min(
         parameter for parameter, score in means.items()
         if highest - score <= NDCG_TOLERANCE
@@ -115,18 +119,21 @@ def write_diagnostics(output_dir, split, filename, rows):
     write_csv(output_dir, split, filename, columns, values)
 
 
+
+
+
+
 def write_results(output_dir, split, systems, comparisons):
     ranking_rows = []
     metric_rows = []
     summary_rows = []
     ndcg_by_system = {}
+
+
     for system, result in systems.items():
         for query_id, ranking in result["rankings"].items():
             for item in ranking:
-                ranking_rows.append((
-                    query_id, system, item["rank"],
-                    item["candidate"]["document_id"], item["score"],
-                ))
+                ranking_rows.append((query_id, system, item["rank"], item["candidate"]["document_id"], item["score"]))
 
         ndcg_by_system[system] = {}
         for query_id, metrics in result["per_query"].items():
@@ -135,62 +142,60 @@ def write_results(output_dir, split, systems, comparisons):
             metric_rows.append((query_id, system, ndcg, metrics["mrr_at_10"]))
 
         means = result["means"]
-        summary_rows.append((
-            system, len(result["per_query"]), means["ndcg_at_10"], means["mrr_at_10"],
-        ))
+        summary_rows.append((system, len(result["per_query"]), means["ndcg_at_10"], means["mrr_at_10"]))
 
     comparison_rows = []
     for system, baseline in comparisons:
         counts = compare_ndcg(ndcg_by_system[system], ndcg_by_system[baseline])
         comparison_rows.append((
             f"{system} - {baseline}", len(ndcg_by_system[system]),
-            counts["wins"], counts["ties"], counts["losses"],
+            counts["wins"], counts["ties"], counts["losses"]
         ))
 
     output_dir.mkdir(parents=True, exist_ok=True)
-    write_csv(output_dir, split, "rankings.csv", (
-        "query_id", "system", "rank", "doc_id", "score",
-    ), ranking_rows)
-    write_csv(output_dir, split, "per_query.csv", (
-        "query_id", "system", "ndcg_at_10", "mrr_at_10",
-    ), metric_rows)
-    write_csv(output_dir, split, "summary.csv", (
-        "system", "num_queries", "mean_ndcg_at_10", "mrr_at_10",
-    ), summary_rows)
-    write_csv(output_dir, split, "comparisons.csv", (
-        "comparison", "num_queries", "wins", "ties", "losses",
-    ), comparison_rows)
+
+    write_csv(output_dir, split, "rankings.csv", ("query_id", "system", "rank", "doc_id", "score"), ranking_rows)
+    write_csv(output_dir, split, "per_query.csv", ("query_id", "system", "ndcg_at_10", "mrr_at_10"), metric_rows)
+    write_csv(output_dir, split, "summary.csv", ("system", "num_queries", "mean_ndcg_at_10", "mrr_at_10"), summary_rows)
+    write_csv(output_dir, split, "comparisons.csv", ("comparison", "num_queries", "wins", "ties", "losses"), comparison_rows)
+
+
 
 
 def run_development(groups):
     if groups.keys() != expected_query_ids("development"):
         raise ValueError("Only development queries can be used for tuning.")
+
     s0 = run_system(groups, score_s0)
 
     title_trials = {}
+
     for weight in TITLE_WEIGHTS:
         scorer = partial(score_s1, title_weight=weight)
         title_trials[weight] = run_system(groups, scorer)
+
     title_weight = select_parameter(title_trials)
 
     proximity_trials = {}
+
     for trial_lambda in PROXIMITY_LAMBDAS:
-        scorer = partial(
-            score_s2, title_weight=title_weight, proximity_lambda=trial_lambda
-        )
+        scorer = partial(score_s2, title_weight=title_weight, proximity_lambda=trial_lambda)
         proximity_trials[trial_lambda] = run_system(groups, scorer)
+
     proximity_lambda = select_parameter(proximity_trials)
+
 
     trials = []
     for weight, result in title_trials.items():
         trials.append((
             "S1", weight, ANCHOR_WEIGHT, "", len(result["per_query"]),
-            result["means"]["ndcg_at_10"], weight == title_weight,
+            result["means"]["ndcg_at_10"], weight == title_weight
         ))
+
     for trial_lambda, result in proximity_trials.items():
         trials.append((
             "S2", title_weight, ANCHOR_WEIGHT, trial_lambda, len(result["per_query"]),
-            result["means"]["ndcg_at_10"], trial_lambda == proximity_lambda,
+            result["means"]["ndcg_at_10"], trial_lambda == proximity_lambda
         ))
 
     systems = {
@@ -204,9 +209,8 @@ def run_development(groups):
 def run_frozen(groups, config):
     title_weight = config["title_weight"]
     fields = partial(score_s1, title_weight=title_weight)
-    proximity = partial(
-        score_s2, title_weight=title_weight, proximity_lambda=config["proximity_lambda"]
-    )
+    proximity = partial(score_s2, title_weight=title_weight, proximity_lambda=config["proximity_lambda"])
+
     return {
         "S0": run_system(groups, score_s0),
         "S1": run_system(groups, fields),
@@ -214,10 +218,12 @@ def run_frozen(groups, config):
     }
 
 
+
 def main():
     parser = argparse.ArgumentParser(description="Run Ranking Lab experiments.")
     parser.add_argument("--split", choices=SPLIT_PREFIXES, default="development")
     split = parser.parse_args().split
+
     config = json.loads((RESULTS_DIR / "config.json").read_text(encoding="utf-8"))
     if config["anchor_weight"] != ANCHOR_WEIGHT:
         raise ValueError("CrowdFlower requires an anchor weight of zero.")
@@ -227,18 +233,21 @@ def main():
 
     groups = load_split(split)
     output_dir = RESULTS_DIR / split
+
     if split == "development":
         systems, trials, weight, proximity_lambda = run_development(groups)
         frozen_parameters = (config["title_weight"], config["proximity_lambda"])
         if (weight, proximity_lambda) != frozen_parameters:
             raise ValueError("Development winners differ from the frozen configuration.")
+
         output_dir.mkdir(parents=True, exist_ok=True)
         write_csv(output_dir, split, "development_trials.csv", (
             "system", "title_weight", "anchor_weight", "proximity_lambda",
-            "num_queries", "mean_ndcg_at_10", "selected",
+            "num_queries", "mean_ndcg_at_10", "selected"
         ), trials)
     else:
         systems = run_frozen(groups, config)
+
 
     diagnostics = query_diagnostics(groups, systems)
     summaries = group_summary(diagnostics, systems, COMPARISONS)
@@ -246,7 +255,8 @@ def main():
     write_diagnostics(output_dir, split, "query_diagnostics.csv", diagnostics)
     write_diagnostics(output_dir, split, "diagnostic_groups.csv", summaries)
 
-    # Reuse both baseline rankings and the same Q3 membership for the ablation.
+
+    #use the same baseline rankings and Q3 groups for the ablatio
     bonus_dir = RESULTS_DIR / "bonus" / split
     bonus = {
         "S0": systems["S0"],
@@ -261,6 +271,7 @@ def main():
     print(f"{split.capitalize()} results for {len(groups)} queries")
     print(f"Title weight {config['title_weight']} and lambda {config['proximity_lambda']}")
     all_systems = {**systems, "title_only": bonus["title_only"]}
+
     for system, result in all_systems.items():
         means = result["means"]
         print(

@@ -3,9 +3,7 @@ import json
 import sys
 from math import isclose, log, log2
 from pathlib import Path
-
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-
 from analysis import group_summary, query_coverage
 from bonus import score_title_only
 from experiments import RESULTS_DIR, load_split, run_frozen, run_system
@@ -20,9 +18,11 @@ def test_scoring():
         "body_hits": {"red": [0, 13, 13], "hat": [10]},
         "title_tokens": ["red", "red", "cap"],
     }
+
     scores = explain_scores(candidate, 0.5, 0.5)
     body = (log(3) + log(2)) / 514
     title = log(3) / 13
+
     assert scores["body_frequencies"] == {"red": 2, "hat": 1}
     assert scores["title_missing_terms"] == ["hat"]
     assert scores["shortest_window"] == {"start": 10, "end": 13, "length": 4}
@@ -30,9 +30,11 @@ def test_scoring():
     assert isclose(scores["S0"], body)
     assert isclose(scores["S1"], body + 0.5 * title)
     assert isclose(scores["S2"], (body + 0.5 * title) * 1.25)
+
     assert isclose(score_title_only(candidate), title)
     assert score_title_only(candidate) == scores["T"] == scores["title_only"]
     assert score_title_only(dict(candidate, title_tokens=[])) == 0
+
     assert proximity_feature(["red"], {"red": [0]}) == 0
     assert proximity_feature(["a", "b", "c"], {"a": [0], "c": [1]}) == 0
     hits = {"a": [0, 9], "b": [5, 8], "c": [7]}
@@ -44,16 +46,12 @@ def test_coverage_and_rankings():
         "document_id": "2", "query_terms": ["red", "hat"], "title_tokens": ["hat"],
         "cleaned_description": "", "body_length": 0, "body_hits": {}, "relevance": 1,
     }
-    partial = dict(
-        empty, document_id="10", cleaned_description="red",
-        body_length=1, body_hits={"red": [0]}, relevance=0,
-    )
-    complete = dict(
-        empty, document_id="3", cleaned_description="red hat",
-        body_length=2, body_hits={"red": [0], "hat": [1]},
-    )
+    partial = dict(empty, document_id="10", cleaned_description="red", body_length=1, body_hits={"red": [0]}, relevance=0)
+    complete = dict(empty, document_id="3", cleaned_description="red hat", body_length=2, body_hits={"red": [0], "hat": [1]})
+
     assert score_s0(empty) == 0
     assert isclose(score_s0(partial), log(2) / 501)
+
     coverage = query_coverage([empty, partial])
     assert coverage["group"] == "B"
     assert coverage["missing_description_percentage"] == 50
@@ -64,12 +62,15 @@ def test_coverage_and_rankings():
 
     ranking = rank_candidates([empty, partial], score_title_only)
     assert [item["candidate"]["document_id"] for item in ranking] == ["10", "2"]
+
     groups = {"D001": [empty, partial]}
     results = run_frozen(groups, {"title_weight": 0.5, "proximity_lambda": 0.5})
     assert results["S1"] == results["S2"]
+
     bonus = run_system(groups, score_title_only)
     assert isclose(bonus["means"]["ndcg_at_10"], 1 / log2(3))
     assert bonus["means"]["mrr_at_10"] == 0.5
+
     diagnostics = [{"query_id": "D001", **coverage}]
     summaries = group_summary(diagnostics, results, [("S2", "S1")])
     assert summaries[0]["num_queries"] == 0
@@ -80,10 +81,12 @@ def test_coverage_and_rankings():
 def test_metrics():
     assert ndcg_at_10([3, 2, 1]) == 1
     assert ndcg_at_10([0, 0]) == 0
-    # The best candidate is outside the top ten, but still contributes to IDCG.
+    #the best candidate is outside the top ten still contributes to IDCG
     assert isclose(ndcg_at_10([1] + [0] * 9 + [3]), 1 / (7 + 1 / log2(3)))
+
     assert reciprocal_rank_at_10([0, 0, 1]) == 1 / 3
     assert reciprocal_rank_at_10([0] * 10 + [3]) == 0
+
     averages = macro_average({
         "D001": {"ndcg_at_10": 1, "mrr_at_10": 0.5},
         "D002": {"ndcg_at_10": 0, "mrr_at_10": 0},
@@ -99,14 +102,17 @@ def test_development_results():
         "S1": (0.8061130390404453, 0.95),
         "S2": (0.8158638145279676, 0.97),
     }
+
     for system, (ndcg, mrr) in expected.items():
         assert results[system]["means"]["ndcg_at_10"] == ndcg
         assert results[system]["means"]["mrr_at_10"] == mrr
 
     development_dir = RESULTS_DIR / "development"
+
     with (development_dir / "rankings.csv").open(encoding="utf-8", newline="") as source:
         rows = list(csv.DictReader(source))
         assert len(rows) == 6300
+
         for row in rows:
             ranking = results[row["system"]]["rankings"][row["query_id"]]
             rank = int(row["rank"])
@@ -118,6 +124,7 @@ def test_development_results():
     with (development_dir / "per_query.csv").open(encoding="utf-8", newline="") as source:
         rows = list(csv.DictReader(source))
         assert len(rows) == 150
+
         for row in rows:
             metrics = results[row["system"]]["per_query"][row["query_id"]]
             assert metrics["ndcg_at_10"] == float(row["ndcg_at_10"])

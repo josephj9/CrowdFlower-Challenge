@@ -1,45 +1,50 @@
 from collections import Counter
 from math import log1p
-
-
 ANCHOR_FEATURE = 0
 
 
 def body_feature(query_terms, body_length, body_hits):
-    if body_length == 0:
+    if (body_length == 0):
         return 0.0
 
+
     score = 0.0
+
     for term in dict.fromkeys(query_terms):
         frequency = len(set(body_hits.get(term, ())))
         score += log1p(frequency) / (body_length + 500)
+
     return score
 
 
 def title_feature(query_terms, title_tokens):
     frequencies = Counter(title_tokens)
     score = 0.0
+
     for term in dict.fromkeys(query_terms):
         score += log1p(frequencies[term]) / (len(title_tokens) + 10)
     return score
 
 
 
-#return boundrys and size
+# shortest window for all query terms 
 def shortest_body_window(query_terms, body_hits):
 
     distinct_terms = dict.fromkeys(query_terms)
     term_count = len(distinct_terms)
-    if term_count < 2:
+    if (term_count < 2):
         return None
 
     matches = []
+
     for term in distinct_terms:
         positions = set(body_hits.get(term, ()))
         if not positions:
             return None
         matches.extend((position, term) for position in positions)
+
     matches.sort()
+
 
     window_counts = Counter()
     left = 0
@@ -47,8 +52,7 @@ def shortest_body_window(query_terms, body_hits):
     for right_position, right_term in matches:
         window_counts[right_term] += 1
 
-        #Shrink each complete window until it loses a required term
-        while len(window_counts) == term_count:
+        while (len(window_counts) == term_count):
             left_position, left_term = matches[left]
             window_size = right_position - left_position + 1
             if shortest_window is None or window_size < shortest_window["length"]:
@@ -70,13 +74,12 @@ def proximity_feature(query_terms, body_hits):
     window = shortest_body_window(query_terms, body_hits)
     if window is None:
         return 0.0
+
     return len(set(query_terms)) / window["length"]
 
 
 def score_s0(candidate):
-    return body_feature(
-        candidate["query_terms"], candidate["body_length"], candidate["body_hits"]
-    )
+    return body_feature(candidate["query_terms"], candidate["body_length"], candidate["body_hits"])
 
 
 def score_s1(candidate, title_weight):
@@ -88,6 +91,7 @@ def score_s1(candidate, title_weight):
 def score_s2(candidate, title_weight, proximity_lambda):
     fields = score_s1(candidate, title_weight)
     proximity = proximity_feature(candidate["query_terms"], candidate["body_hits"])
+
     return fields * (1 + proximity_lambda * proximity)
 
 
@@ -119,9 +123,7 @@ def explain_scores(candidate, title_weight, proximity_lambda):
     }
 
 
-#Score and rank all candidates for one query
 def rank_candidates(candidates, score_candidate):
-    
     scored = [(score_candidate(candidate), candidate) for candidate in candidates]
     scored.sort(key=lambda item: (-item[0], item[1]["document_id"]))
 

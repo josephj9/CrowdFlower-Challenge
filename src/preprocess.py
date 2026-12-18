@@ -6,14 +6,12 @@ import json
 from html.parser import HTMLParser
 from pathlib import Path
 
-
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 QUERIES_PER_SPLIT = 50
 
 
 
 class VisibleTextParser(HTMLParser):
-
     def __init__(self):
         super().__init__(convert_charrefs=True)
         self.fragments = []
@@ -52,13 +50,12 @@ def process_candidate(row, query_id, query, query_terms):
     body_tokens = tokenize(cleaned_description)
     query_term_set = set(query_terms)
     body_hits = {}
+
     for position, token in enumerate(body_tokens):
         if token in query_term_set:
             body_hits.setdefault(token, []).append(position)
 
     median_relevance = int(row["median_relevance"])
-
-
 
     return {
         "query_id": query_id,
@@ -84,15 +81,13 @@ def collect_splits(rows):
     split_names = ("development", "evaluation")
     candidates = {name: [] for name in split_names}
     queries = {name: [] for name in split_names}
-    missing_text_counts = {
-        name: {"title": 0, "description": 0} for name in split_names
-    }
+    missing_text_counts = {name: {"title": 0, "description": 0} for name in split_names}
     selected = {}
 
     for row in rows:
         query = row["query"].strip()
         if query not in selected:
-            if len(selected) == 2 * QUERIES_PER_SPLIT:
+            if (len(selected) == 2 * QUERIES_PER_SPLIT):
                 continue
 
             split_name = "development"
@@ -136,23 +131,18 @@ def preprocess(input_path, output_dir):
         "dataset_filename": input_path.name,
         "sha256": hashlib.sha256(csv_bytes).hexdigest(),
         "queries": queries,
-        "candidate_counts": {
-            name: len(records) for name, records in candidates.items()
-        },
+        "candidate_counts": {name: len(records) for name, records in candidates.items()},
         "missing_text_counts": missing_text_counts,
     }
 
     output_dir.mkdir(parents=True, exist_ok=True)
-    for name, records in candidates.items():
-        with (output_dir / f"{name}.jsonl").open(
-            "w", encoding="utf-8", newline="\n"
-        ) as output:
+
+    for name, records in (candidates.items()):
+        with (output_dir / f"{name}.jsonl").open("w", encoding="utf-8", newline="\n") as output:
             for record in records:
                 output.write(json.dumps(record, ensure_ascii=False) + "\n")
 
-    with (output_dir / "manifest.json").open(
-        "w", encoding="utf-8", newline="\n"
-    ) as output:
+    with (output_dir / "manifest.json").open("w", encoding="utf-8", newline="\n") as output:
         json.dump(manifest, output, ensure_ascii=False, indent=2)
         output.write("\n")
 
@@ -162,8 +152,7 @@ def main():
     parser = argparse.ArgumentParser(description="Preprocess CrowdFlower data.")
     parser.add_argument(
         "--input", type=Path, default=PROJECT_ROOT / "data" / "raw" / "train.csv",
-        help="Path to the input CSV (default: data/raw/train.csv)",
-    )
+        help="Path to the input CSV (default: data/raw/train.csv)",)
     args = parser.parse_args()
     preprocess(args.input, PROJECT_ROOT / "data" / "processed")
 
