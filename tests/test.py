@@ -103,7 +103,8 @@ def test_development_results():
         assert results[system]["means"]["ndcg_at_10"] == ndcg
         assert results[system]["means"]["mrr_at_10"] == mrr
 
-    with (RESULTS_DIR / "rankings.csv").open(encoding="utf-8", newline="") as source:
+    development_dir = RESULTS_DIR / "development"
+    with (development_dir / "rankings.csv").open(encoding="utf-8", newline="") as source:
         rows = list(csv.DictReader(source))
         assert len(rows) == 6300
         for row in rows:
@@ -114,7 +115,7 @@ def test_development_results():
             assert item["candidate"]["document_id"] == row["doc_id"]
             assert isclose(item["score"], float(row["score"]), rel_tol=1e-12, abs_tol=1e-15)
 
-    with (RESULTS_DIR / "per_query.csv").open(encoding="utf-8", newline="") as source:
+    with (development_dir / "per_query.csv").open(encoding="utf-8", newline="") as source:
         rows = list(csv.DictReader(source))
         assert len(rows) == 150
         for row in rows:

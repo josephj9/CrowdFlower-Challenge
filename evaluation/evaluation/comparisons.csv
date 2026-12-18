@@ -1,0 +1,3 @@
+dataset,split,comparison,num_queries,wins,ties,losses
+CF,evaluation,S1 - S0,50,33,1,16
+CF,evaluation,S2 - S1,50,12,26,12

@@ -2,6 +2,7 @@ import argparse
 import csv
 import hashlib
 import json
+import shutil
 from functools import partial
 from pathlib import Path
 
@@ -225,18 +226,18 @@ def main():
         verify_dataset_checksum(config)
 
     groups = load_split(split)
+    output_dir = RESULTS_DIR / split
     if split == "development":
-        output_dir = RESULTS_DIR
         systems, trials, weight, proximity_lambda = run_development(groups)
         frozen_parameters = (config["title_weight"], config["proximity_lambda"])
         if (weight, proximity_lambda) != frozen_parameters:
             raise ValueError("Development winners differ from the frozen configuration.")
+        output_dir.mkdir(parents=True, exist_ok=True)
         write_csv(output_dir, split, "development_trials.csv", (
             "system", "title_weight", "anchor_weight", "proximity_lambda",
             "num_queries", "mean_ndcg_at_10", "selected",
         ), trials)
     else:
-        output_dir = RESULTS_DIR / "held_out"
         systems = run_frozen(groups, config)
 
     diagnostics = query_diagnostics(groups, systems)
@@ -255,6 +256,7 @@ def main():
     bonus_summaries = group_summary(diagnostics, bonus, BONUS_COMPARISONS)
     write_results(bonus_dir, split, bonus, BONUS_COMPARISONS)
     write_diagnostics(bonus_dir, split, "diagnostic_groups.csv", bonus_summaries)
+    shutil.copyfile(MANIFEST_PATH, RESULTS_DIR / "manifest.json")
 
     print(f"{split.capitalize()} results for {len(groups)} queries")
     print(f"Title weight {config['title_weight']} and lambda {config['proximity_lambda']}")
