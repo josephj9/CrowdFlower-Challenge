@@ -1,2 +1,6 @@
 streamlit==1.52.2
 plotly==6.5.0
+pandas==2.2.3
+ipython==8.12.3
+ipykernel==6.29.5
+jupyterlab==4.6.4
