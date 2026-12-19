@@ -2,6 +2,7 @@
 
 Our project compares product ranking systems using the CrowdFlower dataset and investigates whether titles improve relevance when descriptions lack query-term coverage. Included, are an experiment pipeline, an application and a Jupyter notebook.
 
+How we scored: 
 - S0: Body-only
 - S1: Field-based (body and title)
 - S2: Proximity-based
@@ -22,8 +23,6 @@ Install the dependencies.
 ```bash
 python -m pip install -r requirements.txt
 ```
-
-Download `train.csv.zip` from the [CrowdFlower dataset on Kaggle](https://www.kaggle.com/c/crowdflower-search-relevance/data) and extract the original `train.csv` into `data/raw/`.
 
 ## Running the project
 
