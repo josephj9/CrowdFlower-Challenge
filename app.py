@@ -880,15 +880,15 @@ def case_studies():
     st.caption("Evaluation cases · Changes in nDCG@10")
     cases = [
         ("E028", "16770", "Missing descriptions", "S1", "S0",
-         "Every term matches the title. Even with no description, this highly rated video enters the top ten."),
+         "The title contains all the search terms. Even without a description, the movie makes it into the top 10."),
         ("E020", "6414", "Misleading title matches", "S1", "S0",
-         "“Multiple” describes the studs. It matches alongside “charger”, promoting a product that misses “phone”."),
+         'The word "multiple" refers to the decorative studs, not the number of phones it can charge. The matching words cause it to rank higher.'),
         ("E019", "5202", "Misleading proximity", "S2", "S1",
-         "Adjacent matches for “hawaiian shirt” give a rug maximum proximity, lifting it above higher-rated shirts."),
+         'The words "hawaiian" and "shirt" appear next to each other in the rug\'s description, causing it to rank above actual shirts.'),
         ("E007", None, "Tokenization failure", "S1", "S0",
-         "“Harley-Davidson” misses “harleydavidson”. All scores are zero, leaving document IDs in string order."),
-        ("E026", "20675", "Complementary description evidence", "S1", "title_only",
-         "Both terms recur in the description. Adding that evidence brings this vacuum into the top ten."),
+         'The search term "harleydavidson" doesn\'t match "Harley-Davidson" because of the hyphen. All scores are zero, so products are ordered by their document IDs.'),
+        ("E026", "20675", "Helpful description matches", "S1", "title_only",
+         'The description contains several matches for "stick" and "vacuum". Using the description alongside the title moves this product into the top 10.'),
     ]
     queries = load_queries("evaluation")
 
