@@ -626,6 +626,7 @@ def coverage_comparison(groups, queries):
             st.caption("Both groups need queries for a comparison.")
     with right:
         performance_chart({f"Group {g}": r for g, r in groups.items()}, SYSTEMS, "lab_metric")
+    st.caption("Group B has no valid proximity window, so C = 0 and S2 produces the same rankings as S1.")
 
     with st.expander("Group statistics"):
         st.caption("Mean nDCG@10 changes · Absolute changes include gains and losses.")
@@ -921,7 +922,6 @@ def research_lab(split):
         for key in ("mean_ndcg_at_10", "mrr_at_10")
         if int(row["num_queries"])
     }
-    phase = "Frozen evaluation" if split == "evaluation" else "Exploratory development"
 
     st.html(f"""
         <div class="research">
@@ -935,7 +935,7 @@ def research_lab(split):
 
     with coverage:
         coverage_comparison(groups, queries)
-        limitations(queries, splits, phase, summary)
+        limitations(queries, groups, split)
     with analysis:
         query_analysis(split, queries)
     with bonus:
@@ -944,29 +944,17 @@ def research_lab(split):
         case_studies()
 
 
-def limitations(queries, splits, phase, summary):
-    with st.expander("Findings and limitations"):
-        gaps = {name: rows["B"][TITLE_GAIN] - rows["A"][TITLE_GAIN]
-                for name, rows in splits.items() if "A" in rows and "B" in rows}
-
-        if (len(gaps) == 2):
-            persists = "holds on both splits" if min(gaps.values()) > 0 else "does not hold on both splits"
-            st.write(f"The expected pattern {persists}. The B − A gap in mean title gain is "
-                     f"{gaps['development']:+.4f} in exploratory development and "
-                     f"{gaps['evaluation']:+.4f} in frozen evaluation.")
-
-        for system, label in [("s2", "Proximity (S2)"), ("title_only", "Bonus title-only")]:
-            if f"{system}_mean_ndcg_at_10" in summary and "s1_mean_ndcg_at_10" in summary:
-                diff = summary[f"{system}_mean_ndcg_at_10"] - summary["s1_mean_ndcg_at_10"]
-                direction = {"Improvement": "beats", "Decline": "trails", "Unchanged": "ties"}[outcome(diff)]
-                st.write(f"{phase} · {label} {direction} S1 overall ({diff:+.4f} mean nDCG@10).")
-
-        st.write("Group B has no body window containing all distinct terms, so C is zero and S2 cannot boost S1. "
-                 "Descriptions can still complement titles, as in the stick vacuum case.")
-        st.caption(f"Only {len(queries)} queries in this split, unequal group sizes and fixed candidate pools limit generalization. "
-                   "Exact whitespace matching misses variants. The title and body "
-                   "features use different normalization constants. These descriptive comparisons establish neither causation "
-                   "nor statistical significance.")
+def limitations(queries, groups, split):
+    with st.expander("Limitations"):
+        group_a = int(groups.get("A", {}).get("num_queries", 0))
+        group_b = int(groups.get("B", {}).get("num_queries", 0))
+        st.markdown(
+            "- Fixed candidate pools limit the experiment to re-ranking.\n"
+            f"- {split.capitalize()} uses {len(queries)} queries with unequal group sizes ({group_a} and {group_b}).\n"
+            "- Exact token matching misses punctuation, spelling variants and synonyms.\n"
+            "- Title and body normalization constants differ (10 and 500), affecting field contributions.\n"
+            "- Findings are descriptive. We make no causal or statistical significance claims."
+        )
 
 
 def overall_results():
