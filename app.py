@@ -98,8 +98,7 @@ def performance_table(query, systems):
                 </div></td>
             """)
 
-        bonus = ' <small>Bonus</small>' if system == "title_only" else ""
-        rows.append(f'<tr><td>{system_label(system)}{bonus}</td>{"".join(cells)}</tr>')
+        rows.append(f'<tr><td>{system_label(system)}</td>{"".join(cells)}</tr>')
 
     return f"""
         <table class="performance">
